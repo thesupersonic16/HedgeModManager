@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Threading.Tasks;
+using System.Windows;
 
 namespace HedgeModManager.CLI
 {
@@ -19,12 +19,24 @@ namespace HedgeModManager.CLI
 
         public static void RegisterCommands(Assembly assembly)
         {
-            var types = assembly.GetTypes().Where(t =>
-                t.GetCustomAttribute<CliCommandAttribute>() != null && typeof(ICliCommand).IsAssignableFrom(t));
-            foreach (var type in types)
+            try
             {
-                var attribute = type.GetCustomAttribute<CliCommandAttribute>();
-                RegisteredCommands[attribute] = type;
+                var types = assembly.GetTypes().Where(t =>
+                    t.GetCustomAttribute<CliCommandAttribute>() != null && typeof(ICliCommand).IsAssignableFrom(t));
+                foreach (var type in types)
+                {
+                    var attribute = type.GetCustomAttribute<CliCommandAttribute>();
+                    RegisteredCommands[attribute] = type;
+                }
+            } catch (ReflectionTypeLoadException ex)
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine(ex.Message);
+                foreach (var loaderException in ex.LoaderExceptions)
+                {
+                    sb.AppendLine($"Error loading type: {loaderException.Message}");
+                }
+                MessageBox.Show(sb.ToString());
             }
         }
 
